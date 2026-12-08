@@ -1,0 +1,17 @@
+[package]
+name = "p00-smoke"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+readme.workspace = true
+description = "Protohackers problem 0: smoke test"
+categories = ["network-programming"]
+
+[lints]
+workspace = true
+
+[dependencies]
