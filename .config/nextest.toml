@@ -1,0 +1,29 @@
+# cargo-nextest config for iprotohacker.
+# Docs: https://nexte.st/book/pre-built.html and https://nexte.st/docs/configuration/
+#
+# Nextest runs each test in its own process, in parallel, with isolation
+# that libtest (cargo test) does not have. That pairs well with the
+# hard_echo suite: every test spawns the real p00-smoke binary on a free
+# port, so parallel processes do not collide.
+
+[profile.default]
+# The tests in this repo are timing-sensitive by design: Tier 2 and the
+# memory/latency perf tests burn their full read timeout (5-60s) against
+# a broken server before failing. A short global timeout would kill
+# them as "timeout" instead of the legible timeout panic they produce
+# on purpose. 120s is a safety net, not an expectation.
+slow-timeout = { period = "120s", terminate-after = 2 }
+test-threads = "num-cpus"
+
+# Do not retry: retries hide the deliberate Tier 2 failures and the
+# flaky-reset bug we already hunted once. A fail should stay a fail.
+retries = 0
+fail-fast = false
+
+[profile.ci]
+slow-timeout = { period = "180s", terminate-after = 2 }
+test-threads = 4
+retries = 0
+fail-fast = false
+# Capture so CI logs show the perf numbers on failure.
+status-level = "slow"

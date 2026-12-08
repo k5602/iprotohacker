@@ -1,0 +1,16 @@
+[workspace]
+resolver = "2"
+members = ["common", "p00-smoke"]
+
+[workspace.lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.85"
+authors = ["Khaled"]
+license = "BSD-3-Clause"
+repository = "https://github.com/k5602/iprotohacker"
+publish = false
+readme = "README.md"
