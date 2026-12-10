@@ -5,23 +5,24 @@
 // the current test harness is much hard than the protohackers black box as it chunks data across multiple rounds
 // we need to handle this and read completely till 0 then close , and that might happen with loop ig
 // io::copy would do it but it was important for me to understand internals
+use common::wheelworks::Pool;
 use std::{
     io::{ErrorKind, Read, Write},
     net::{TcpListener, TcpStream},
-    thread,
 };
 
-fn run_server(listener: &TcpListener) {
+fn run_server(listener: &TcpListener, pool: &Pool) {
     for stream in listener.incoming() {
         match stream {
-            Ok(stream) => dispatch_client(stream),
+            Ok(stream) => dispatch_client(stream, pool),
             Err(e) => eprintln!("error in stream {e:?}"),
         }
     }
+    //
 }
 
-fn dispatch_client(stream: TcpStream) {
-    thread::spawn(move || {
+fn dispatch_client(stream: TcpStream, pool: &Pool) {
+    pool.execute(move || {
         if let Err(e) = serve_one(stream) {
             eprintln!("client error: {e}");
         }
@@ -29,11 +30,15 @@ fn dispatch_client(stream: TcpStream) {
 }
 
 fn serve_one(mut stream: TcpStream) -> std::io::Result<()> {
+    // bet buf < data
     let mut buf = [0u8; 8192];
     loop {
         match stream.read(&mut buf) {
             Ok(0) => break,
-            Ok(n) => stream.write_all(&buf[..n])?,
+            Ok(n) => {
+                stream.write_all(&buf[..n])?;
+                println!("{:?}", &buf[..n]);
+            }
             Err(e) if e.kind() == ErrorKind::Interrupted => {}
             Err(e) => return Err(e),
         }
@@ -47,8 +52,9 @@ fn main() -> std::io::Result<()> {
         .ok()
         .and_then(|p| p.parse().ok())
         .unwrap_or(8081);
+    let pool = Pool::new(5);
     let listener = TcpListener::bind(format!("0.0.0.0:{port}"))?;
 
-    run_server(&listener);
+    run_server(&listener, &pool);
     Ok(())
 }
