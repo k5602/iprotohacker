@@ -35,10 +35,7 @@ fn serve_one(mut stream: TcpStream) -> std::io::Result<()> {
     loop {
         match stream.read(&mut buf) {
             Ok(0) => break,
-            Ok(n) => {
-                stream.write_all(&buf[..n])?;
-                println!("{:?}", &buf[..n]);
-            }
+            Ok(n) => stream.write_all(&buf[..n])?,
             Err(e) if e.kind() == ErrorKind::Interrupted => {}
             Err(e) => return Err(e),
         }
