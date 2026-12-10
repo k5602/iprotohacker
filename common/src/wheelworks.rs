@@ -3,6 +3,7 @@
 //! it may be extracted to another repo later but for now it will serve as a helper for protohackers challenge
 
 use std::{
+    panic::{AssertUnwindSafe, catch_unwind},
     sync::{Arc, Mutex, mpsc},
     thread,
 };
@@ -21,7 +22,11 @@ impl Worker {
             loop {
                 let message = rec.lock().unwrap().recv();
                 match message {
-                    Ok(job) => job(),
+                    Ok(job) => {
+                        if let Err(e) = catch_unwind(AssertUnwindSafe(job)) {
+                            eprintln!("Worker {id} panicked: {e:?}");
+                        }
+                    }
                     Err(_) => break,
                 }
             }
@@ -40,17 +45,17 @@ impl Worker {
 #[derive(Debug)]
 pub struct Pool {
     workers: Vec<Worker>,
-    sender: Option<mpsc::Sender<Job>>,
+    sender: Option<mpsc::SyncSender<Job>>,
 }
 
 impl Pool {
     #[must_use]
     /// # Panics
     /// Panics if `num` is 0 which means a bad user behavior.
-    pub fn new(num: usize) -> Self {
-        assert!(num > 0); //test
+    pub fn new(num: usize, bound: usize) -> Self {
+        assert!(num > 0 && bound > 0); //test
         let mut workers = Vec::with_capacity(num);
-        let (tx, rx) = mpsc::channel();
+        let (tx, rx) = mpsc::sync_channel(bound);
         let rx = Arc::new(Mutex::new(rx));
         for i in 0..num {
             workers.push(Worker::new(i, Arc::clone(&rx)));
@@ -78,7 +83,7 @@ impl Drop for Pool {
         drop(self.sender.take());
         for worker in &mut self.workers {
             if let Some(thread) = worker.thread.take() {
-                thread.join().unwrap();
+                let _ = thread.join();
             }
         }
     }

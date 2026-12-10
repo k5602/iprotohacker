@@ -37,7 +37,7 @@ impl Gate {
 
 #[test]
 fn w_unit_jobs_complete_no_loss() {
-    let pool = Pool::new(4);
+    let pool = Pool::new(4, 64);
     let done = Arc::new(AtomicUsize::new(0));
     for _ in 0..10_000 {
         let done = Arc::clone(&done);
@@ -51,7 +51,7 @@ fn w_unit_jobs_complete_no_loss() {
 
 #[test]
 fn w_unit_workers_parallel_and_capped() {
-    let pool = Pool::new(3);
+    let pool = Pool::new(3, 16);
     let gate = Gate::new();
     let (started_tx, started_rx) = mpsc::channel::<()>();
     let current = Arc::new(AtomicUsize::new(0));
@@ -102,7 +102,7 @@ fn now(current: &AtomicUsize, max: &AtomicUsize) {
 
 #[test]
 fn w_unit_single_worker_fifo() {
-    let pool = Pool::new(1);
+    let pool = Pool::new(1, 64);
     let order = Arc::new(Mutex::new(Vec::new()));
     for i in 0..20 {
         let order = Arc::clone(&order);
@@ -115,7 +115,7 @@ fn w_unit_single_worker_fifo() {
 
 #[test]
 fn w_unit_drop_waits_for_running_job() {
-    let pool = Pool::new(1);
+    let pool = Pool::new(1, 4);
     let gate = Gate::new();
     let finished = Arc::new(AtomicUsize::new(0));
     let (started_tx, started_rx) = mpsc::channel::<()>();
@@ -147,7 +147,7 @@ fn w_unit_drop_waits_for_running_job() {
 #[test]
 fn w_unit_drop_drains_queued_jobs() {
     // The sender closes on drop, but jobs already queued must still run.
-    let pool = Pool::new(1);
+    let pool = Pool::new(1, 16);
     let gate = Gate::new();
     let ran = Arc::new(AtomicUsize::new(0));
     let (started_tx, started_rx) = mpsc::channel::<()>();
@@ -181,7 +181,7 @@ fn w_unit_drop_drains_queued_jobs() {
 
 #[test]
 fn w_unit_owned_captures() {
-    let pool = Pool::new(2);
+    let pool = Pool::new(2, 4);
     let (tx, rx) = mpsc::channel::<usize>();
     pool.execute(move || {
         let data = [7u8; 100];
@@ -194,12 +194,12 @@ fn w_unit_owned_captures() {
 #[test]
 #[should_panic(expected = "assertion failed")]
 fn w_unit_zero_workers_panics() {
-    let _pool = Pool::new(0);
+    let _pool = Pool::new(0, 1);
 }
 
 #[test]
 fn w_unit_panicking_job_keeps_capacity() {
-    let pool = Pool::new(2);
+    let pool = Pool::new(2, 4);
     pool.execute(|| panic!("boom"));
     let gate = Gate::new();
     let (tx, rx) = mpsc::channel::<()>();
@@ -225,7 +225,7 @@ fn w_unit_panicking_job_keeps_capacity() {
 
 #[test]
 fn w_unit_bounded_queue_blocks_execute() {
-    let pool = Pool::new(2);
+    let pool = Pool::new(2, 4);
     let gate = Gate::new();
     for _ in 0..2 {
         let gate = gate.clone();

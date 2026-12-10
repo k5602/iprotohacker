@@ -49,7 +49,7 @@ fn main() -> std::io::Result<()> {
         .ok()
         .and_then(|p| p.parse().ok())
         .unwrap_or(8081);
-    let pool = Pool::new(5);
+    let pool = Pool::new(5, 10);
     let listener = TcpListener::bind(format!("0.0.0.0:{port}"))?;
 
     run_server(&listener, &pool);
